@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Markus Hirsch Werkzeugmaschinen - Inquiry Tracking Dashboard</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome via CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        navy: {
+                            800: '#1a2a3a',
+                            900: '#0f1b29',
+                        },
+                        steel: {
+                            600: '#4a5a6a',
+                        },
+                        industrialOrange: {
+                            500: '#e67e22',
+                            600: '#d35400',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f7f6;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800">
+
+    <!-- Header -->
+    <header class="bg-navy-800 text-white shadow-md border-b-4 border-industrialOrange-500">
+        <div class="container mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <i class="fa-solid px-3 py-2 bg-industrialOrange-500 rounded text-xl text-white fa-gears"></i>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">Markus Hirsch</h1>
+                    <p class="text-xs text-slate-300 font-medium">Werkzeugmaschinen GmbH &bull; Inquiry Tracker</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-4 text-sm bg-navy-900 px-4 py-2 rounded-lg border border-slate-700">
+                <span id="refresh-status" class="text-slate-300">
+                    <i class="fa-solid fa-sync fa-spin mr-1"></i> Lade Daten...
+                </span>
+                <span class="text-slate-400">|</span>
+                <span id="countdown" class="text-industrialOrange-500 font-semibold">Aktualisierung in 60s</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-4 py-8">
+        
+        <!-- Stats Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- Stat 1 -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider">Gesamt Anfragen</p>
+                    <h3 id="stat-total" class="text-3xl font-bold mt-1 text-navy-800">-</h3>
+                </div>
+                <div class="p-4 bg-blue-50 text-blue-600 rounded-lg">
+                    <i class="fa-solid fa-inbox text-2xl"></i>
+                </div>
+            </div>
+            <!-- Stat 2 -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider">Unbeantwortet</p>
+                    <h3 id="stat-new" class="text-3xl font-bold mt-1 text-red-600">-</h3>
+                </div>
+                <div class="p-4 bg-red-50 text-red-600 rounded-lg">
+                    <i class="fa-solid fa-clock-rotate-left text-2xl"></i>
+                </div>
+            </div>
+            <!-- Stat 3 -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider">Beantwortet</p>
+                    <h3 id="stat-replied" class="text-3xl font-bold mt-1 text-emerald-600">-</h3>
+                </div>
+                <div class="p-4 bg-emerald-50 text-emerald-600 rounded-lg">
+                    <i class="fa-solid fa-circle-check text-2xl"></i>
+                </div>
+            </div>
+            <!-- Stat 4 -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider">24h Quote (KPI)</p>
+                    <h3 id="stat-rate" class="text-3xl font-bold mt-1 text-navy-800">-</h3>
+                </div>
+                <div id="stat-rate-container" class="p-4 bg-slate-50 text-slate-600 rounded-lg">
+                    <i class="fa-solid fa-gauge-high text-2xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Inquiries Table -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="px-6 py-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-50">
+                <div>
+                    <h2 class="text-lg font-bold text-navy-800 flex items-center gap-2">
+                        <i class="fa-solid fa-list text-industrialOrange-500"></i>
+                        Eingehende Kundenanfragen
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-1">Live-Daten aus der zentralen Team-Datenbank</p>
+                </div>
+                <button onclick="loadInquiries()" class="px-4 py-2 bg-navy-800 hover:bg-navy-900 text-white rounded-lg text-sm font-semibold shadow transition duration-200 flex items-center gap-2">
+                    <i class="fa-solid fa-rotate"></i> Jetzt aktualisieren
+                </button>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-slate-200 bg-slate-100 text-xs font-bold text-slate-600 uppercase tracking-wider">
+                            <th class="px-6 py-4">ID</th>
+                            <th class="px-6 py-4">Status / Typ</th>
+                            <th class="px-6 py-4">Name / Kontakt</th>
+                            <th class="px-6 py-4">Maschine</th>
+                            <th class="px-6 py-4">Nachricht</th>
+                            <th class="px-6 py-4">Eingegangen</th>
+                            <th class="px-6 py-4 text-right">Aktion</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inquiries-tbody" class="divide-y divide-slate-100 text-sm">
+                        <!-- Table rows will be inserted here dynamically -->
+                        <tr>
+                            <td colspan="7" class="px-6 py-12 text-center text-slate-500">
+                                <i class="fa-solid fa-spinner fa-spin mr-2"></i> Lade Anfragen...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-navy-800 text-slate-400 text-xs py-6 border-t border-slate-700 mt-12">
+        <div class="container mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <p>&copy; 2026 Markus Hirsch Werkzeugmaschinen GmbH. Alle Rechte vorbehalten.</p>
+            <p class="flex items-center gap-2">
+                <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                Zentrales Tracking System &bull; Port 3001
+            </p>
+        </div>
+    </footer>
+
+    <!-- Dashboard Logic -->
+    <script>
+        const API_URL = 'http://localhost:3001/api';
+        let countdownSec = 60;
+        let countdownTimer;
+
+        async function loadInquiries() {
+            const statusEl = document.getElementById('refresh-status');
+            statusEl.innerHTML = '<i class="fa-solid fa-sync fa-spin mr-1"></i> Aktualisiere...';
+            
+            try {
+                const response = await fetch(`${API_URL}/inquiries`);
+                if (!response.ok) {
+                    throw new Error(`HTTP-Error! Status: ${response.status}`);
+                }
+                const inquiries = await response.ok ? await response.json() : [];
+                renderInquiries(inquiries);
+                updateStats(inquiries);
+                statusEl.innerHTML = '<i class="fa-solid fa-check text-emerald-500 mr-1"></i> Aktualisiert';
+                setTimeout(() => {
+                    statusEl.innerHTML = '<i class="fa-solid fa-clock mr-1"></i> Bereit';
+                }, 3000);
+            } catch (err) {
+                console.error('Error fetching inquiries:', err);
+                statusEl.innerHTML = '<i class="fa-solid fa-circle-exclamation text-red-500 mr-1"></i> Fehler';
+                document.getElementById('inquiries-tbody').innerHTML = `
+                    <tr>
+                        <td colspan="7" class="px-6 py-12 text-center text-red-600 font-medium">
+                            <i class="fa-solid fa-triangle-exclamation mr-2"></i> 
+                            Daten konnten nicht geladen werden. Bitte stellen Sie sicher, dass das Backend auf Port 3001 läuft.
+                        </td>
+                    </tr>
+                `;
+            }
+            // Reset countdown
+            countdownSec = 60;
+        }
+
+        async function markAsReplied(id) {
+            if (!confirm(`Anfrage #${id} als beantwortet markieren?`)) {
+                return;
+            }
+            try {
+                const response = await fetch(`${API_URL}/inquiry/mark`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ id: id })
+                });
+                
+                if (response.ok) {
+                    // Reload data
+                    await loadInquiries();
+                } else {
+                    alert('Fehler beim Aktualisieren der Anfrage.');
+                }
+            } catch (err) {
+                console.error('Error marking replied:', err);
+                alert('Netzwerkfehler beim Aktualisieren der Anfrage.');
+            }
+        }
+
+        function renderInquiries(inquiries) {
+            const tbody = document.getElementById('inquiries-tbody');
+            if (!inquiries || inquiries.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="px-6 py-12 text-center text-slate-500">
+                            <i class="fa-solid fa-folder-open text-2xl mb-2 block"></i>
+                            Keine Anfragen in der Datenbank vorhanden.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = inquiries.map(inq => {
+                const isNew = inq.status === 'new';
+                const statusBadge = isNew 
+                    ? '<span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800 flex items-center gap-1 w-max"><i class="fa-solid fa-circle-exclamation text-red-600 animate-pulse"></i> Offen</span>' 
+                    : '<span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800 flex items-center gap-1 w-max"><i class="fa-solid fa-circle-check text-emerald-600"></i> Beantwortet</span>';
+
+                const typeBadge = inq.type === 'sell'
+                    ? '<span class="px-2 py-0.5 text-[10px] font-bold rounded uppercase bg-amber-100 text-amber-800 border border-amber-300">Ankauf</span>'
+                    : '<span class="px-2 py-0.5 text-[10px] font-bold rounded uppercase bg-blue-100 text-blue-800 border border-blue-300">Angebot</span>';
+
+                const actionButton = isNew 
+                    ? `<button onclick="markAsReplied(${inq.id})" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-semibold shadow transition duration-150 flex items-center gap-1"><i class="fa-solid fa-reply"></i> Beantworten</button>`
+                    : `<span class="text-xs text-slate-400 font-medium italic"><i class="fa-solid fa-check"></i> Erledigt</span>`;
+
+                return `
+                    <tr class="hover:bg-slate-50 transition duration-150">
+                        <td class="px-6 py-4 font-bold text-slate-600">#${inq.id}</td>
+                        <td class="px-6 py-4">
+                            <div class="flex flex-col gap-1.5">
+                                ${statusBadge}
+                                ${typeBadge}
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="font-bold text-navy-800">${escapeHtml(inq.name)}</div>
+                            <div class="text-xs text-slate-500 font-medium mt-0.5">${escapeHtml(inq.email_or_phone)}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="font-semibold text-slate-700 bg-slate-100 px-2 py-1 rounded text-xs">
+                                ${inq.machine ? escapeHtml(inq.machine) : '<span class="text-slate-400">Keine Angabe</span>'}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 max-w-xs md:max-w-md">
+                            <p class="text-slate-600 truncate-2-lines" title="${escapeHtml(inq.message)}">${escapeHtml(inq.message)}</p>
+                        </td>
+                        <td class="px-6 py-4 text-xs font-medium text-slate-500 whitespace-nowrap">
+                            <i class="fa-solid fa-calendar mr-1"></i> ${formatDate(inq.created_at)}
+                        </td>
+                        <td class="px-6 py-4 text-right whitespace-nowrap">
+                            ${actionButton}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function updateStats(inquiries) {
+            const total = inquiries.length;
+            const newCount = inquiries.filter(i => i.status === 'new').length;
+            const repliedCount = inquiries.filter(i => i.status === 'replied').length;
+            
+            let within24h = 0;
+            let timedReplies = 0;
+
+            inquiries.forEach(i => {
+                if (i.status === 'replied' && i.created_at && i.replied_at) {
+                    try {
+                        const created = new Date(i.created_at.replace(' ', 'T'));
+                        const replied = new Date(i.replied_at.replace(' ', 'T'));
+                        const diffHours = (replied - created) / (1000 * 60 * 60);
+                        timedReplies++;
+                        if (diffHours <= 24) {
+                            within24h++;
+                        }
+                    } catch (e) {
+                        console.error('Error calculating response duration:', e);
+                    }
+                }
+            });
+
+            // Overall KPI rate (Replied in 24h / Total inquiries)
+            const rate = total > 0 ? Math.round((within24h / total) * 100) : 100;
+
+            document.getElementById('stat-total').innerText = total;
+            document.getElementById('stat-new').innerText = newCount;
+            document.getElementById('stat-replied').innerText = repliedCount;
+            document.getElementById('stat-rate').innerText = `${rate}%`;
+
+            const rateContainer = document.getElementById('stat-rate-container');
+            if (rate >= 95) {
+                rateContainer.className = 'p-4 bg-emerald-50 text-emerald-600 rounded-lg';
+                rateContainer.innerHTML = '<i class="fa-solid fa-gauge-high text-2xl" title="KPI Erreicht (>95%)"></i>';
+            } else if (rate >= 80) {
+                rateContainer.className = 'p-4 bg-amber-50 text-amber-500 rounded-lg';
+                rateContainer.innerHTML = '<i class="fa-solid fa-gauge text-2xl" title="KPI Fast Erreicht (80-95%)"></i>';
+            } else {
+                rateContainer.className = 'p-4 bg-red-50 text-red-600 rounded-lg';
+                rateContainer.innerHTML = '<i class="fa-solid fa-gauge-simple text-2xl" title="KPI Kritisch (<80%)"></i>';
+            }
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .toString()
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            try {
+                // Formats "2026-06-12 17:11:41" as "12.06.2026, 17:11"
+                const parts = dateStr.split(' ');
+                const dateParts = parts[0].split('-');
+                const timeParts = parts[1].split(':');
+                return `${dateParts[2]}.${dateParts[1]}.${dateParts[0]}, ${timeParts[0]}:${timeParts[1]} Uhr`;
+            } catch (e) {
+                return dateStr;
+            }
+        }
+
+        // Start Countdown Timer
+        function startCountdown() {
+            countdownTimer = setInterval(() => {
+                countdownSec--;
+                if (countdownSec <= 0) {
+                    loadInquiries();
+                } else {
+                    document.getElementById('countdown').innerText = `Aktualisierung in ${countdownSec}s`;
+                }
+            }, 1000);
+        }
+
+        // Initialize on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            loadInquiries();
+            startCountdown();
+        });
+    </script>
+</body>
+</html>
